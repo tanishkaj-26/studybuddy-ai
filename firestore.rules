@@ -1,23 +1,26 @@
 /**
- * Core Philosophy: This ruleset enforces a strict user-ownership model. All user data,
- * including profiles, study plans, and daily check-ins, is private and can only be
- * accessed by the authenticated user who owns it. There is no public or shared data.
+ * Core Philosophy: This ruleset enforces a strict user-ownership security model. All data, including user profiles,
+ * study plans, and daily check-ins, is considered private and is only accessible by the user who owns it.
  *
- * Data Structure: The data is hierarchically organized under a top-level `users`
- * collection. Each user's data is stored in a document with their UID as the key
- * (e.g., `/users/{userId}`). All related data, like study plans, is stored in
- * subcollections under that user's document (e.g., `/users/{userId}/studyPlans/{studyPlanId}`).
- * This structure simplifies security rules by leveraging path-based authorization.
+ * Data Structure: The data is organized hierarchically under a top-level `/users` collection. Each user's data
+ * is stored in a document tree identified by their unique user ID (e.g., `/users/{userId}/...`). This structure
+ * makes path-based security checks simple and efficient.
  *
  * Key Security Decisions:
- * - Strict Ownership: All operations (read, write, delete) are restricted to the
- *   document's owner, identified by the `{userId}` wildcard in the path.
- * - No User Enumeration: Listing the top-level `/users` collection is explicitly
- *   disallowed to prevent leaking user information.
- * - Default Deny: Access is implicitly denied unless an `allow` rule explicitly grants it.
- * - Relational Integrity: On document creation, we enforce that an internal `userId`
- *   or `id` field matches the user ID in the document path, ensuring data consistency.
- *   This ownership link is immutable and cannot be changed on update.
+ * - Strict Privacy: There is no public or shared data. All collections are private to the owning user.
+ * - No User Listing: It is not possible to list all user profiles in the `/users` collection, protecting user privacy.
+ * - Path-Based Authorization: Access control is primarily determined by matching the authenticated user's ID
+ *   against the `{userId}` wildcard in the document path.
+ * - Relational Integrity: On creation, documents must contain an internal `id` or `userId` field that matches the
+ *   user ID in the path. This field is enforced as immutable on updates to prevent re-associating data with a
+ *   different user.
+ *
+ * Denormalization for Authorization: The data model inherently uses the path as a denormalized authorization field.
+ * For subcollections like `studyPlans`, an internal `userId` field is also required. This ensures that even if a
+ * document were somehow copied, its internal ownership link remains intact and can be validated by the rules.
+ *
+ * Structural Segregation: The design uses separate document trees (`/users/{userId}`) for each user's data, which is
+ * the most secure way to segregate private information and prevent data leakage between users.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -28,111 +31,81 @@ service cloud.firestore {
     // ----------------------------------------------------------------------
 
     /**
-     * Checks if a user is authenticated.
+     * Checks if the user is authenticated.
      */
     function isSignedIn() {
       return request.auth != null;
     }
 
     /**
-     * Checks if the currently authenticated user is the owner of the resource.
-     * Ownership is determined by comparing the request's auth UID with the
-     * userId parameter from the resource path.
+     * Checks if the currently authenticated user's UID matches the provided userId.
+     * This is the primary function for verifying document ownership.
      */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
     /**
-     * Checks if the user is the owner and the document already exists.
-     * This is crucial for safe update and delete operations.
+     * Checks for ownership on an existing document. Used for update and delete
+     * operations to prevent acting on non-existent data.
      */
     function isExistingOwner(userId) {
       return isOwner(userId) && resource != null;
     }
-
-    /**
-     * On create, validates that the UserProfile's internal `id` field
-     * matches the document's ID (which is the user's UID).
-     * This enforces relational integrity from the start.
-     */
-    function userProfileIsValidOnCreate(userId) {
-      return request.resource.data.id == userId;
-    }
-
-    /**
-     * On update, ensures the UserProfile's internal `id` field cannot be changed.
-     * This prevents re-assigning a profile to a different user.
-     */
-    function userProfileIsImmutableOnUpdate() {
-      return request.resource.data.id == resource.data.id;
-    }
-
-    /**
-     * On create, validates that a subcollection document's internal `userId` field
-     * matches the owner's UID from the path.
-     * This enforces the ownership link.
-     */
-    function subcollectionDataIsValidOnCreate(userId) {
-      return request.resource.data.userId == userId;
-    }
-
-    /**
-     * On update, ensures a subcollection document's internal `userId` field
-     * is immutable, preventing it from being reassigned to another user.
-     */
-    function subcollectionDataIsImmutableOnUpdate() {
-      return request.resource.data.userId == resource.data.userId;
-    }
-
 
     // ----------------------------------------------------------------------
     // Collection Rules
     // ----------------------------------------------------------------------
 
     /**
-     * @description Controls access to user profile documents.
+     * @description Manages UserProfile documents. A user can create their own profile,
+     *   and can read, update, or delete it. No other user can access it.
      * @path /users/{userId}
-     * @allow A user (uid: 'user_abc') can (create) their own profile at `/users/user_abc`.
-     * @deny A user (uid: 'user_xyz') cannot (get) or (list) any other user's profile.
-     * @principle Restricts access to a user's own data tree and prevents user enumeration.
+     * @allow (create) An authenticated user 'user_123' can create their own profile document at `/users/user_123`.
+     * @deny  (get) An authenticated user 'user_456' is denied from reading `/users/user_123`.
+     * @deny  (list) No user can list all documents in the `/users` collection.
+     * @principle Enforces self-creation and strict ownership of a user's root document. Also prevents user enumeration.
      */
     match /users/{userId} {
       allow get: if isOwner(userId);
       allow list: if false;
-      allow create: if isOwner(userId) && userProfileIsValidOnCreate(userId);
-      allow update: if isExistingOwner(userId) && userProfileIsImmutableOnUpdate();
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
       allow delete: if isExistingOwner(userId);
-    }
 
-    /**
-     * @description Controls access to a user's private study plans.
-     * @path /users/{userId}/studyPlans/{studyPlanId}
-     * @allow A user (uid: 'user_abc') can (create) and (list) their own study plans.
-     * @deny A user (uid: 'user_xyz') cannot (get) a study plan at `/users/user_abc/studyPlans/...`.
-     * @principle Enforces document ownership for all operations within a user's private subcollection.
-     */
-    match /users/{userId}/studyPlans/{studyPlanId} {
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId) && subcollectionDataIsValidOnCreate(userId);
-      allow update: if isExistingOwner(userId) && subcollectionDataIsImmutableOnUpdate();
-      allow delete: if isExistingOwner(userId);
-    }
+      /**
+       * @description Manages a user's private StudyPlan documents. Only the owner
+       *   can perform any operation on their own study plans.
+       * @path /users/{userId}/studyPlans/{studyPlanId}
+       * @allow (create) User 'user_123' can create a new study plan in their own subcollection `/users/user_123/studyPlans`.
+       * @allow (list) User 'user_123' can list all of their own study plans.
+       * @deny  (get) User 'user_456' cannot read a study plan at `/users/user_123/studyPlans/{studyPlanId}`.
+       * @principle Restricts access to a user's own private data tree using path-based ownership.
+       */
+      match /studyPlans/{studyPlanId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.userId == userId;
+        allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+        allow delete: if isExistingOwner(userId);
+      }
 
-    /**
-     * @description Controls access to a user's private daily check-ins.
-     * @path /users/{userId}/dailyCheckIns/{dailyCheckInId}
-     * @allow A user (uid: 'user_abc') can (create) and (list) their own daily check-ins.
-     * @deny A user (uid: 'user_xyz') cannot (get) a check-in at `/users/user_abc/dailyCheckIns/...`.
-     * @principle Enforces document ownership for all operations within a user's private subcollection.
-     */
-    match /users/{userId}/dailyCheckIns/{dailyCheckInId} {
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId) && subcollectionDataIsValidOnCreate(userId);
-      allow update: if isExistingOwner(userId) && subcollectionDataIsImmutableOnUpdate();
-      allow delete: if isExistingOwner(userId);
+      /**
+       * @description Manages a user's private DailyCheckIn documents. Only the owner
+       *   can perform any operation on their own check-ins.
+       * @path /users/{userId}/dailyCheckIns/{checkInId}
+       * @allow (create) User 'user_123' can create a new check-in in their own subcollection `/users/user_123/dailyCheckIns`.
+       * @allow (list) User 'user_123' can list all of their own check-ins.
+       * @deny  (update) User 'user_456' cannot update a check-in at `/users/user_123/dailyCheckIns/{checkInId}`.
+       * @principle Restricts access to a user's own private data tree using path-based ownership.
+       */
+      match /dailyCheckIns/{checkInId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.userId == userId;
+        allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+        allow delete: if isExistingOwner(userId);
+      }
     }
   }
 }
