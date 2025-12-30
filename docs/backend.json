@@ -1,0 +1,215 @@
+{
+  "entities": {
+    "UserProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserProfile",
+      "type": "object",
+      "description": "Represents a user's profile information.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the UserProfile entity."
+        },
+        "email": {
+          "type": "string",
+          "description": "User's email address.",
+          "format": "email"
+        },
+        "name": {
+          "type": "string",
+          "description": "User's display name."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the user profile was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the user profile was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "name",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudyPlan": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "StudyPlan",
+      "type": "object",
+      "description": "Represents a user's study plan.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the StudyPlan entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to UserProfile. (Relationship: UserProfile 1:N StudyPlan)"
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the study plan."
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of the study plan."
+        },
+        "startDate": {
+          "type": "string",
+          "description": "Start date of the study plan.",
+          "format": "date-time"
+        },
+        "endDate": {
+          "type": "string",
+          "description": "End date of the study plan.",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the study plan was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the study plan was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "name",
+        "description",
+        "startDate",
+        "endDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DailyCheckIn": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "DailyCheckIn",
+      "type": "object",
+      "description": "Represents a user's daily check-in record.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the DailyCheckIn entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to UserProfile. (Relationship: UserProfile 1:N DailyCheckIn)"
+        },
+        "date": {
+          "type": "string",
+          "description": "Date of the check-in.",
+          "format": "date-time"
+        },
+        "stressLevel": {
+          "type": "number",
+          "description": "User's stress level for the day (e.g., 1-10)."
+        },
+        "academicProgress": {
+          "type": "string",
+          "description": "User's self-reported academic progress for the day."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Any additional notes from the user."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the check-in was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the check-in was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "date",
+        "stressLevel",
+        "academicProgress",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "UserProfile",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "Stores user profile information. Path-based ownership ensures that only the authenticated user can access their profile data.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/studyPlans/{studyPlanId}",
+        "definition": {
+          "entityName": "StudyPlan",
+          "schema": {
+            "$ref": "#/backend/entities/StudyPlan"
+          },
+          "description": "Stores study plans for a specific user. Path-based ownership ensures only the user can access their study plans.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "studyPlanId",
+              "description": "The unique identifier of the study plan."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/dailyCheckIns/{dailyCheckInId}",
+        "definition": {
+          "entityName": "DailyCheckIn",
+          "schema": {
+            "$ref": "#/backend/entities/DailyCheckIn"
+          },
+          "description": "Stores daily check-in records for a specific user. Path-based ownership ensures only the user can access their check-in data.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "dailyCheckInId",
+              "description": "The unique identifier of the daily check-in record."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to ensure Authorization Independence, support the required QAPs (Queries and Permissions), and provide a clear and maintainable structure for the StudyBuddy AI application. It addresses the Firebase configuration error by ensuring proper initialization and configuration checks within the application code. The structure employs path-based ownership and structural segregation to simplify security rules and enhance debuggability.\n\n**Authorization Independence:**\n\n*   User profiles and their associated data (study plans, daily check-ins) are stored under the `/users/{userId}` path, ensuring that access control can be enforced based on the `request.auth.uid` without requiring `get()` calls to parent documents.\n*   Since there is no collaborative data sharing, we don't have to worry about denormalizing membership maps.\n\n**QAPs Support:**\n\n*   The path-based ownership model allows for efficient listing of user-owned data (e.g., listing all study plans for a user) using simple queries.\n*   Structural segregation is achieved by placing different data types (user profiles, study plans, daily check-ins) into separate collections under the user's document, each with its own security rules."
+  }
+}
