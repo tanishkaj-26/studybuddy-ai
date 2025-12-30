@@ -61,6 +61,6 @@ Question: ${question}`,
       }
     });
 
-    return llmResponse.output() || { answer: "Sorry, I couldn't generate a response." };
+    return llmResponse.output || { answer: "Sorry, I couldn't generate a response." };
   }
 );
