@@ -37,6 +37,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useUser, useFirestore } from "@/firebase";
 import { generateStudyPlan } from "@/ai/flows/generate-personalized-study-plan";
 import { Timestamp, collection, addDoc, serverTimestamp } from "firebase/firestore";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const formSchema = z.object({
   courseName: z.string().min(2, "Course name is too short"),
