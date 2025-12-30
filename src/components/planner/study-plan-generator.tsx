@@ -38,6 +38,7 @@ import { useUser, useFirestore } from "@/firebase";
 import { generateStudyPlan } from "@/ai/flows/generate-personalized-study-plan";
 import { Timestamp, collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
+import { MarkdownContent } from "./markdown-content";
 
 const formSchema = z.object({
   courseName: z.string().min(2, "Course name is too short"),
@@ -255,8 +256,8 @@ export function StudyPlanGenerator() {
           <CardHeader>
             <CardTitle>Your Personalized Study Plan</CardTitle>
           </CardHeader>
-          <CardContent className="prose prose-sm max-w-none dark:prose-invert whitespace-pre-wrap font-body">
-            {generatedPlan}
+          <CardContent>
+             <MarkdownContent content={generatedPlan} />
           </CardContent>
           <CardFooter>
             <Button onClick={handleSavePlan} disabled={isSaving}>

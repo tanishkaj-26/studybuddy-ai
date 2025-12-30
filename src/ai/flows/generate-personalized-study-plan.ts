@@ -20,7 +20,7 @@ const GenerateStudyPlanInputSchema = z.object({
 export type GenerateStudyPlanInput = z.infer<typeof GenerateStudyPlanInputSchema>;
 
 const GenerateStudyPlanOutputSchema = z.object({
-  studyPlan: z.string().describe('A personalized study plan.'),
+  studyPlan: z.string().describe('A personalized study plan in Markdown format. Use headings for weeks and days.'),
 });
 export type GenerateStudyPlanOutput = z.infer<typeof GenerateStudyPlanOutputSchema>;
 
@@ -32,14 +32,14 @@ const prompt = ai.definePrompt({
   name: 'generateStudyPlanPrompt',
   input: {schema: GenerateStudyPlanInputSchema},
   output: {schema: GenerateStudyPlanOutputSchema},
-  prompt: `You are an AI study assistant. Generate a personalized study plan for a student based on the following information:
+  prompt: `You are an AI study assistant. Generate a personalized study plan in Markdown format for a student based on the following information:
 
 Course Name: {{{courseName}}}
 Exam Date: {{{examDate}}}
 Learning Preferences: {{{learningPreferences}}}
 Topics: {{{topics}}}
 
-The study plan should be detailed and easy to follow. It should include specific topics to study each day, and should accommodate the student's learning preferences. Be sure to include practice problems and review sessions.
+The study plan should be detailed and easy to follow. Use Markdown headings for weeks and days (e.g., '# Week 1: Topic', '## Day 1: Sub-topic'). It should include specific topics to study each day, and should accommodate the student's learning preferences. Be sure to include practice problems and review sessions.
 `,
 });
 
