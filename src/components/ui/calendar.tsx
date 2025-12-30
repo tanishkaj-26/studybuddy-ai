@@ -3,7 +3,6 @@
 import * as React from "react";
 import { DayPicker } from "react-day-picker";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import "react-day-picker/dist/style.css";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "./button";
 
@@ -20,7 +19,7 @@ function Calendar({
         showOutsideDays={showOutsideDays}
         className={cn("p-3", className)}
         classNames={{
-          /* 🔒 FORCE TABLE LAYOUT (THIS FIXES EVERYTHING) */
+          /* 🔒 FORCE TABLE LAYOUT */
           table: "w-full border-collapse table-fixed",
           head_row: "table-row",
           row: "table-row",
