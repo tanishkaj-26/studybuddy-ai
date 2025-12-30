@@ -32,13 +32,25 @@ import {
 import { Calendar } from "@/components/ui/calendar";
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { CalendarIcon, Loader2, Save } from "lucide-react";
+import { CalendarIcon, Loader2, Save, RefreshCw, Pencil } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useUser, useFirestore } from "@/firebase";
 import { generateStudyPlan } from "@/ai/flows/generate-personalized-study-plan";
+import { customizeStudyPlan } from "@/ai/flows/customize-study-plan";
 import { Timestamp, collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MarkdownContent } from "./markdown-content";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 
 const formSchema = z.object({
   courseName: z.string().min(2, "Course name is too short"),
@@ -53,6 +65,7 @@ export function StudyPlanGenerator() {
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [generatedPlan, setGeneratedPlan] = useState<string | null>(null);
+  const [customizationPrompt, setCustomizationPrompt] = useState("");
   const { toast } = useToast();
   const { user } = useUser();
   const firestore = useFirestore();
@@ -86,6 +99,32 @@ export function StudyPlanGenerator() {
       setIsLoading(false);
     }
   };
+
+  const handleRegenerate = async () => {
+    await onSubmit(form.getValues());
+  }
+
+  const handleCustomize = async () => {
+    if (!generatedPlan || !customizationPrompt) return;
+    setIsLoading(true);
+    try {
+      const response = await customizeStudyPlan({
+        studyPlan: generatedPlan,
+        customizationRequest: customizationPrompt,
+      });
+      setGeneratedPlan(response.customizedStudyPlan);
+      setCustomizationPrompt("");
+    } catch (error) {
+      console.error("Error customizing study plan:", error);
+      toast({
+        variant: "destructive",
+        title: "Customization Failed",
+        description: "Could not customize the study plan. Please try again.",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  }
 
   const handleSavePlan = async () => {
     if (!generatedPlan || !user || !firestore) return;
@@ -251,7 +290,7 @@ export function StudyPlanGenerator() {
          </Card>
       )}
 
-      {generatedPlan && (
+      {generatedPlan && !isLoading && (
         <Card className="mt-8 animate-in fade-in-50">
           <CardHeader>
             <CardTitle>Your Personalized Study Plan</CardTitle>
@@ -259,7 +298,7 @@ export function StudyPlanGenerator() {
           <CardContent>
              <MarkdownContent content={generatedPlan} />
           </CardContent>
-          <CardFooter>
+          <CardFooter className="flex-wrap gap-2">
             <Button onClick={handleSavePlan} disabled={isSaving}>
               {isSaving ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -268,6 +307,40 @@ export function StudyPlanGenerator() {
               )}
               Save Plan
             </Button>
+            <Button variant="outline" onClick={handleRegenerate} disabled={isLoading}>
+                <RefreshCw className="mr-2 h-4 w-4" />
+                Regenerate
+            </Button>
+
+            <AlertDialog>
+                <AlertDialogTrigger asChild>
+                    <Button variant="outline" disabled={isLoading}>
+                        <Pencil className="mr-2 h-4 w-4" />
+                        Customize
+                    </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                    <AlertDialogTitle>Customize Your Plan</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        Tell the AI what you'd like to change. For example, "make it shorter", "add more practice problems", or "focus more on integration by parts".
+                    </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <Textarea
+                        placeholder="Your customization request..."
+                        value={customizationPrompt}
+                        onChange={(e) => setCustomizationPrompt(e.target.value)}
+                        rows={3}
+                    />
+                    <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleCustomize} disabled={!customizationPrompt || isLoading}>
+                        {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        Submit
+                    </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
           </CardFooter>
         </Card>
       )}
