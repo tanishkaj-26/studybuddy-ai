@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import {
   Card,
   CardContent,
@@ -17,11 +17,11 @@ import {
 } from "@/components/ui/chart";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid } from "recharts";
 import type { ChartConfig } from "@/components/ui/chart";
-import { useAuth } from "@/hooks/use-auth";
-import { getCheckins } from "@/lib/firebase/firestore";
-import type { Checkin } from "@/lib/types";
+import { useUser, useFirestore, useCollection, useMemoFirebase } from "@/firebase";
+import type { DailyCheckIn } from "@/lib/types";
 import { format } from "date-fns";
 import { Skeleton } from "../ui/skeleton";
+import { collection, query, orderBy, limit } from "firebase/firestore";
 
 const chartConfig = {
   stressLevel: {
@@ -31,36 +31,32 @@ const chartConfig = {
 } satisfies ChartConfig;
 
 export function ProgressChart() {
-  const [checkins, setCheckins] = useState<Checkin[]>([]);
-  const [loading, setLoading] = useState(true);
-  const { user } = useAuth();
+  const { user } = useUser();
+  const firestore = useFirestore();
 
-  useEffect(() => {
-    const fetchCheckins = async () => {
-      if (!user) return;
-      setLoading(true);
-      try {
-        const data = await getCheckins(user.uid);
-        setCheckins(data);
-      } catch (error) {
-        console.error("Failed to fetch check-ins:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchCheckins();
-  }, [user]);
+  const checkinsQuery = useMemoFirebase(() => {
+    if (!user || !firestore) return null;
+    return query(
+      collection(firestore, "users", user.uid, "dailyCheckIns"),
+      orderBy("date", "desc"),
+      limit(10)
+    );
+  }, [user, firestore]);
+  
+  const { data: checkins, isLoading } = useCollection<DailyCheckIn>(checkinsQuery);
 
   const chartData = useMemo(() => {
+    if (!checkins) return [];
     return checkins
       .map((c) => ({
-        date: format(c.date.toDate(), "MMM d"),
+        // @ts-ignore
+        date: c.date ? format(c.date.toDate(), "MMM d") : '',
         stressLevel: c.stressLevel,
       }))
       .reverse();
   }, [checkins]);
 
-  if (loading) {
+  if (isLoading) {
     return <Skeleton className="h-[350px] w-full" />;
   }
 

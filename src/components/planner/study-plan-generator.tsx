@@ -34,10 +34,9 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/componen
 import { cn } from "@/lib/utils";
 import { CalendarIcon, Loader2, Save } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { useAuth } from "@/hooks/use-auth";
-import { addStudyPlan } from "@/lib/firebase/firestore";
+import { useUser, useFirestore } from "@/firebase";
 import { generateStudyPlan } from "@/ai/flows/generate-personalized-study-plan";
-import { Timestamp } from "firebase/firestore";
+import { Timestamp, collection, addDoc, serverTimestamp } from "firebase/firestore";
 
 const formSchema = z.object({
   courseName: z.string().min(2, "Course name is too short"),
@@ -53,7 +52,8 @@ export function StudyPlanGenerator() {
   const [isSaving, setIsSaving] = useState(false);
   const [generatedPlan, setGeneratedPlan] = useState<string | null>(null);
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user } = useUser();
+  const firestore = useFirestore();
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -86,15 +86,21 @@ export function StudyPlanGenerator() {
   };
 
   const handleSavePlan = async () => {
-    if (!generatedPlan || !user) return;
+    if (!generatedPlan || !user || !firestore) return;
     const values = form.getValues();
     setIsSaving(true);
     try {
-      await addStudyPlan(user.uid, {
-        ...values,
-        examDate: Timestamp.fromDate(values.examDate),
-        plan: generatedPlan,
+      const studyPlanRef = collection(firestore, "users", user.uid, "studyPlans");
+      await addDoc(studyPlanRef, {
+        name: values.courseName,
+        description: generatedPlan,
+        startDate: Timestamp.now(),
+        endDate: Timestamp.fromDate(values.examDate),
+        userId: user.uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
       });
+
       toast({
         title: "Plan Saved!",
         description: "Your new study plan has been saved to your profile.",

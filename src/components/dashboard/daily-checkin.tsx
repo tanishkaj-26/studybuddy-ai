@@ -13,17 +13,18 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Textarea } from "@/components/ui/textarea";
-import { useAuth } from "@/hooks/use-auth";
-import { addCheckin } from "@/lib/firebase/firestore";
+import { useUser, useFirestore } from "@/firebase";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 
 export function DailyCheckin() {
   const [stressLevel, setStressLevel] = useState([5]);
   const [progress, setProgress] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const { user } = useAuth();
+  const { user } = useUser();
+  const firestore = useFirestore();
   const { toast } = useToast();
   const router = useRouter();
 
@@ -39,10 +40,14 @@ export function DailyCheckin() {
     }
     setIsLoading(true);
     try {
-      await addCheckin(user.uid, {
+      const checkinRef = collection(firestore, "users", user.uid, "dailyCheckIns");
+      await addDoc(checkinRef, {
         stressLevel: stressLevel[0],
-        progress: progress,
+        academicProgress: progress,
+        date: serverTimestamp(),
+        userId: user.uid,
       });
+      
       toast({
         title: "Check-in saved!",
         description: "Your daily progress has been recorded.",
@@ -51,6 +56,7 @@ export function DailyCheckin() {
       setStressLevel([5]);
       router.refresh(); // Refresh server components on the page
     } catch (error) {
+      console.error("Error adding check-in:", error);
       toast({
         variant: "destructive",
         title: "Error",
@@ -102,7 +108,7 @@ export function DailyCheckin() {
           </div>
         </CardContent>
         <CardFooter>
-          <Button type="submit" className="w-full" disabled={isLoading}>
+          <Button type="submit" className="w-full" disabled={isLoading || !progress}>
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Save Check-in
           </Button>

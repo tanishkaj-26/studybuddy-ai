@@ -2,21 +2,21 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/hooks/use-auth";
+import { useUser } from "@/firebase";
 
 export function AuthRedirect() {
-  const { user, loading } = useAuth();
+  const { user, isUserLoading } = useUser();
   const router = useRouter();
 
   useEffect(() => {
-    if (!loading) {
+    if (!isUserLoading) {
       if (user) {
         router.replace("/dashboard");
       } else {
         router.replace("/login");
       }
     }
-  }, [user, loading, router]);
+  }, [user, isUserLoading, router]);
 
   return null; // This component does not render anything
 }

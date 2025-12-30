@@ -1,18 +1,18 @@
 import type { Timestamp } from "firebase/firestore";
 
-export interface Checkin {
+export interface DailyCheckIn {
   id: string;
   date: Timestamp;
   stressLevel: number;
-  progress: string;
+  academicProgress: string;
 }
 
 export interface StudyPlan {
   id: string;
-  courseName: string;
-  examDate: Timestamp;
-  learningPreferences: string;
-  topics: string;
-  plan: string;
+  name: string;
+  description: string;
+  startDate: Timestamp;
+  endDate: Timestamp;
   createdAt: Timestamp;
+  updatedAt: Timestamp;
 }
