@@ -22,38 +22,40 @@ function Calendar({
       classNames={{
         months: "flex flex-col",
         month: "space-y-4",
-        caption: "flex justify-center items-center relative pt-1",
-        caption_label: "text-sm font-medium",
+      
+        caption: "relative flex items-center justify-center py-2",
+        caption_label: "text-base font-medium",
         nav: "flex items-center gap-1",
         nav_button: cn(
-          buttonVariants({ variant: "outline" }),
-          "h-7 w-7 p-0 opacity-50 hover:opacity-100"
+          buttonVariants({ variant: "ghost" }),
+          "h-8 w-8 rounded-full hover:bg-muted"
         ),
         nav_button_previous: "absolute left-1",
         nav_button_next: "absolute right-1",
-
-        table: "w-full border-collapse",
-        head_row: "grid grid-cols-7",
+      
+        table: "w-full border-collapse table-fixed",
+        head_row: "",
         head_cell:
-          "text-muted-foreground text-center text-xs font-normal aspect-square grid place-items-center",
-
-        row: "grid grid-cols-7",
-        cell:
-          "aspect-square grid place-items-center relative focus-within:z-20",
-
+          "text-muted-foreground text-xs font-medium text-center py-2 uppercase",
+      
+        row: "",
+        cell: "text-center p-1",
+      
         day: cn(
           buttonVariants({ variant: "ghost" }),
-          "h-full w-full p-0 font-normal aria-selected:opacity-100"
+          "h-10 w-10 rounded-full mx-auto font-normal text-sm hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary"
         ),
-
+      
         day_selected:
           "bg-primary text-primary-foreground hover:bg-primary",
-        day_today: "bg-accent text-accent-foreground",
+        day_today:
+          "border border-primary text-primary font-medium",
         day_outside:
-          "text-muted-foreground opacity-50 aria-selected:bg-accent/50",
-        day_disabled: "text-muted-foreground opacity-50",
-        day_hidden: "invisible",
-
+          "text-muted-foreground opacity-40",
+        day_disabled:
+          "text-muted-foreground opacity-30",
+        day_hidden:
+          "invisible",
         ...classNames,
       }}
       components={{
@@ -64,5 +66,6 @@ function Calendar({
     />
   )
 }
+Calendar.displayName = "Calendar"
 
 export { Calendar }
