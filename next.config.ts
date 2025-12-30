@@ -2,6 +2,9 @@ import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
   /* config options here */
+  experimental: {
+    allowedDevOrigins: ["https://6000-firebase-studio-1767119625865.cluster-a6zx3cwnb5hnuwbgyxmofxpkfe.cloudworkstations.dev"],
+  },
   typescript: {
     ignoreBuildErrors: true,
   },
