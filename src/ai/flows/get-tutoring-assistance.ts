@@ -19,9 +19,9 @@ export type GetTutoringAssistanceInput = z.infer<typeof GetTutoringAssistanceInp
 const GetTutoringAssistanceOutputSchema = z.object({
   answer: z.string().describe('The answer to the question, incorporating information from the web if relevant.'),
 });
-export type GetTutoringAssistanceOutput = z.infer<typeof GetTutoringAssistanceOutputSchema>;
+export type GetTutorOutput = z.infer<typeof GetTutoringAssistanceOutputSchema>;
 
-export async function getTutoringAssistance(input: GetTutoringAssistanceInput): Promise<GetTutoringAssistanceOutput> {
+export async function getTutoringAssistance(input: GetTutoringAssistanceInput): Promise<GetTutorOutput> {
   return getTutoringAssistanceFlow(input);
 }
 
@@ -41,26 +41,26 @@ const searchWeb = ai.defineTool(
   }
 );
 
-const tutoringAssistancePrompt = ai.definePrompt({
-  name: 'tutoringAssistancePrompt',
-  input: {schema: GetTutoringAssistanceInputSchema},
-  output: {schema: GetTutoringAssistanceOutputSchema},
-  tools: [searchWeb],
-  prompt: `You are an AI tutor. A student will ask you a question, and you should provide a helpful and relevant explanation.
-
-If the question requires up-to-date information or verification, use the searchWeb tool to search for relevant information.  Use the information to generate a final response to the user.
-
-Question: {{{question}}}`,
-});
-
 const getTutoringAssistanceFlow = ai.defineFlow(
   {
     name: 'getTutoringAssistanceFlow',
     inputSchema: GetTutoringAssistanceInputSchema,
     outputSchema: GetTutoringAssistanceOutputSchema,
   },
-  async input => {
-    const {output} = await tutoringAssistancePrompt(input);
-    return output!;
+  async ({ question }) => {
+    const llmResponse = await ai.generate({
+      prompt: `You are an AI tutor. A student will ask you a question, and you should provide a helpful and relevant explanation.
+
+If the question requires up-to-date information or verification, use the searchWeb tool to search for relevant information.  Use the information to generate a final response to the user.
+
+Question: ${question}`,
+      model: 'googleai/gemini-2.5-flash',
+      tools: [searchWeb],
+      output: {
+        schema: GetTutoringAssistanceOutputSchema,
+      }
+    });
+
+    return llmResponse.output() || { answer: "Sorry, I couldn't generate a response." };
   }
 );
