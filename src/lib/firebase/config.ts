@@ -2,11 +2,10 @@
 // IMPORTANT: Replace the placeholder values with your own Firebase project's configuration.
 
 export const firebaseConfig = {
-  // Your Firebase config object goes here. For example:
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "your-api-key",
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "your-auth-domain",
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "your-project-id",
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || "your-storage-bucket",
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || "your-messaging-sender-id",
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || "your-app-id",
+  projectId: "studio-9124077310-d2c7f",
+  appId: "1:571035863544:web:e174d2a880634f230a6e0d",
+  apiKey: "AIzaSyAtlWarP1OTYgER0dnVuVmKwNFVvid_LNs",
+  authDomain: "studio-9124077310-d2c7f.firebaseapp.com",
+  measurementId: "",
+  messagingSenderId: "571035863544"
 };
