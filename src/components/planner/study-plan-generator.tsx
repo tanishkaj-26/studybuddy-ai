@@ -254,6 +254,88 @@ export function StudyPlanGenerator() {
               <FormField
                 control={form.control}
                 name="topics"
-                render={({ field }).
-  ...
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Topics to Cover</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="e.g., Differentiation, Integration, Limits, Series..."
+                        className="resize-none"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <Button type="submit" disabled={isLoading}>
+                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Generate Plan
+              </Button>
+            </form>
+          </Form>
+        </CardContent>
+      </Card>
+
+      {isLoading && (
+        <Card className="mt-8">
+          <CardHeader>
+            <CardTitle>Generating your plan...</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <Skeleton className="h-4 w-3/4" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-1/2" />
+            <Skeleton className="h-4 w-5/6" />
+          </CardContent>
+        </Card>
+      )}
+
+      {generatedPlan && (
+        <Card className="mt-8">
+          <CardHeader>
+            <CardTitle>Your Personalized Study Plan</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <MarkdownContent content={generatedPlan} />
+          </CardContent>
+          <CardFooter className="flex flex-col md:flex-row gap-4 justify-end">
+             <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="outline"><Pencil className="mr-2 h-4 w-4" /> Customize Plan</Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Customize Your Plan</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Tell the AI how you'd like to change your plan. For example, "make it more focused on practice problems" or "add a section on the history of calculus."
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <Textarea
+                  placeholder="Your customization request..."
+                  value={customizationPrompt}
+                  onChange={(e) => setCustomizationPrompt(e.target.value)}
+                />
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleCustomize} disabled={isLoading || !customizationPrompt}>
+                    {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                    Submit Customization
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+            <Button onClick={handleRegenerate} variant="secondary" disabled={isLoading}>
+              <RefreshCw className="mr-2 h-4 w-4" />
+              Regenerate
+            </Button>
+            <Button onClick={handleSavePlan} disabled={isSaving}>
+              {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+              Save Plan
+            </Button>
+          </CardFooter>
+        </Card>
+      )}
+    </>
+  );
 }
