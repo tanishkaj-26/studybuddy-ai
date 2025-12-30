@@ -22,7 +22,7 @@ function Calendar({
       classNames={{
         months: "flex flex-col",
         month: "space-y-4",
-      
+
         caption: "relative flex items-center justify-center py-2",
         caption_label: "text-base font-medium",
         nav: "flex items-center gap-1",
@@ -32,20 +32,21 @@ function Calendar({
         ),
         nav_button_previous: "absolute left-1",
         nav_button_next: "absolute right-1",
-      
+
         table: "w-full border-collapse table-fixed",
+
         head_row: "",
         head_cell:
-          "text-muted-foreground text-xs font-medium text-center py-2 uppercase",
-      
+          "w-12 text-muted-foreground text-xs font-medium text-center py-2 uppercase",
+
         row: "",
-        cell: "text-center p-1",
-      
+        cell: "p-0 text-center",
+
         day: cn(
           buttonVariants({ variant: "ghost" }),
-          "h-10 w-10 rounded-full mx-auto font-normal text-sm hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary"
+          "mx-auto h-10 w-10 rounded-full font-normal text-sm hover:bg-muted"
         ),
-      
+
         day_selected:
           "bg-primary text-primary-foreground hover:bg-primary",
         day_today:
