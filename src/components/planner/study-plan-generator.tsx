@@ -66,6 +66,7 @@ export function StudyPlanGenerator() {
   const [isSaving, setIsSaving] = useState(false);
   const [generatedPlan, setGeneratedPlan] = useState<string | null>(null);
   const [customizationPrompt, setCustomizationPrompt] = useState("");
+  const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const { toast } = useToast();
   const { user } = useUser();
   const firestore = useFirestore();
@@ -133,10 +134,9 @@ export function StudyPlanGenerator() {
     try {
       const studyPlanRef = collection(firestore, "users", user.uid, "studyPlans");
       await addDoc(studyPlanRef, {
-        name: values.courseName,
-        description: generatedPlan,
-        startDate: Timestamp.now(),
-        endDate: Timestamp.fromDate(values.examDate),
+        academicGoals: values.courseName,
+        deadlines: Timestamp.fromDate(values.examDate),
+        planDetails: generatedPlan,
         userId: user.uid,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -185,7 +185,7 @@ export function StudyPlanGenerator() {
                   render={({ field }) => (
                     <FormItem className="flex flex-col">
                       <FormLabel>Exam Date</FormLabel>
-                      <Popover>
+                      <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
                         <PopoverTrigger asChild>
                           <FormControl>
                             <Button
@@ -208,7 +208,10 @@ export function StudyPlanGenerator() {
                           <Calendar
                             mode="single"
                             selected={field.value}
-                            onSelect={field.onChange}
+                            onSelect={(date) => {
+                              field.onChange(date);
+                              setIsCalendarOpen(false);
+                            }}
                             disabled={(date) => date < new Date()}
                             initialFocus
                           />
@@ -251,99 +254,6 @@ export function StudyPlanGenerator() {
               <FormField
                 control={form.control}
                 name="topics"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Topics to Cover</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        placeholder="List the main topics, chapters, or concepts, separated by commas..."
-                        rows={4}
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <Button type="submit" disabled={isLoading} size="lg">
-                {isLoading && (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                )}
-                Generate Study Plan
-              </Button>
-            </form>
-          </Form>
-        </CardContent>
-      </Card>
-
-      {isLoading && (
-         <Card className="mt-8">
-            <CardHeader>
-                <CardTitle>Generating Your Plan...</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                <Skeleton className="h-4 w-3/4" />
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-1/2" />
-                <Skeleton className="h-4 w-5/6" />
-            </CardContent>
-         </Card>
-      )}
-
-      {generatedPlan && !isLoading && (
-        <Card className="mt-8 animate-in fade-in-50">
-          <CardHeader>
-            <CardTitle>Your Personalized Study Plan</CardTitle>
-          </CardHeader>
-          <CardContent>
-             <MarkdownContent content={generatedPlan} />
-          </CardContent>
-          <CardFooter className="flex-wrap gap-2">
-            <Button onClick={handleSavePlan} disabled={isSaving}>
-              {isSaving ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <Save className="mr-2 h-4 w-4" />
-              )}
-              Save Plan
-            </Button>
-            <Button variant="outline" onClick={handleRegenerate} disabled={isLoading}>
-                <RefreshCw className="mr-2 h-4 w-4" />
-                Regenerate
-            </Button>
-
-            <AlertDialog>
-                <AlertDialogTrigger asChild>
-                    <Button variant="outline" disabled={isLoading}>
-                        <Pencil className="mr-2 h-4 w-4" />
-                        Customize
-                    </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                    <AlertDialogTitle>Customize Your Plan</AlertDialogTitle>
-                    <AlertDialogDescription>
-                        Tell the AI what you'd like to change. For example, "make it shorter", "add more practice problems", or "focus more on integration by parts".
-                    </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <Textarea
-                        placeholder="Your customization request..."
-                        value={customizationPrompt}
-                        onChange={(e) => setCustomizationPrompt(e.target.value)}
-                        rows={3}
-                    />
-                    <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleCustomize} disabled={!customizationPrompt || isLoading}>
-                        {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        Submit
-                    </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
-          </CardFooter>
-        </Card>
-      )}
-    </>
-  );
+                render={({ field }).
+  ...
 }
